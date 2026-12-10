@@ -1,7 +1,7 @@
 name: Upload CBB Lab 3.3.0 Windows ZIP
 on:
   push:
-    tags: [release-upload-v3.3.0-manual]
+    branches: [release-upload-v3.3.0-manual]
 permissions:
   contents: write
 jobs:
