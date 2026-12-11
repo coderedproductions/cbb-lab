@@ -1,0 +1,3 @@
+*.sha256 text eol=lf
+*.part00 -text
+*.part01 -text
