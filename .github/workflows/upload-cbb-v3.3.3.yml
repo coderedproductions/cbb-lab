@@ -20,5 +20,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v3.3.3 release-assets/CBB_Lab_3.3.3_Windows_x64.zip --repo "$GITHUB_REPOSITORY"
+          test "$(gh release view v3.3.3 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload v3.3.3 --clobber release-assets/CBB_Lab_3.3.3_Windows_x64.zip --repo "$GITHUB_REPOSITORY"
           echo 'gh release upload exited with status 0'
