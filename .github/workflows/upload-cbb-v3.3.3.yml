@@ -1,0 +1,24 @@
+name: Upload CBB Lab 3.3.3 Windows ZIP
+on:
+  push:
+    branches: [release-upload-v3.3.3-manual]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify the Windows ZIP
+        working-directory: release-assets
+        run: |
+          asset=CBB_Lab_3.3.3_Windows_x64.zip
+          cat "$asset.part00" "$asset.part01" > "$asset"
+          sha256sum --check "$asset.sha256"
+      - name: gh release upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v3.3.3 release-assets/CBB_Lab_3.3.3_Windows_x64.zip --repo "$GITHUB_REPOSITORY"
+          echo 'gh release upload exited with status 0'
