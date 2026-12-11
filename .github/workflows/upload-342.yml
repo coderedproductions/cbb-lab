@@ -1,0 +1,43 @@
+name: Upload CBB Lab 3.4.2 Windows ZIP
+on:
+  push:
+    branches: [release-upload-v3.4.2-manual]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify the Windows ZIP
+        working-directory: release-assets
+        run: |
+          asset=CBB_Lab_3.4.2_Windows_x64.zip
+          cat "$asset.part00" "$asset.part01" > "$asset"
+          sha256sum --check "$asset.sha256"
+      - name: Launch the extracted Windows application
+        shell: pwsh
+        run: |
+          Expand-Archive release-assets/CBB_Lab_3.4.2_Windows_x64.zip -DestinationPath "$env:RUNNER_TEMP/hoops"
+          $env:CBB_UPDATE_PROBE = "$env:RUNNER_TEMP/ready.txt"
+          $env:CBB_LAB_DATA = "$env:RUNNER_TEMP/cbbdata"
+          $env:CBB_LAB_NO_TICKER = "1"
+          $env:CBB_LAB_AUTO_SYNC = "0"
+          $app = Start-Process "$env:RUNNER_TEMP/hoops/CBBLab/CBBLab.exe" -PassThru
+          if (!$app.WaitForExit(90000)) { throw "Application startup timed out" }
+          if ($app.ExitCode -ne 0) {
+            Get-Content "$env:CBB_LAB_DATA/startup_error.txt" -ErrorAction SilentlyContinue
+            throw "Application startup failed"
+          }
+          if ((Get-Content $env:CBB_UPDATE_PROBE -Raw) -ne "3.4.2") { throw "Incorrect startup version" }
+      - name: gh release upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v3.4.2 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload v3.4.2 --clobber release-assets/CBB_Lab_3.4.2_Windows_x64.zip release-assets/CBB_Lab_3.4.2_Windows_x64.zip.sha256 --repo "$GITHUB_REPOSITORY"
+          echo 'gh release upload exited with status 0'
